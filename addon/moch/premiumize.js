@@ -18,7 +18,8 @@ export async function getCachedStreams(streams, apiKey) {
 
   try {
     const params = new URLSearchParams({ apikey: apiKey });
-    hashes.forEach(h => params.append('items[][src]', `magnet:?xt=urn:btih:${h}`));
+    // cache/check takes bare strings; nested `items[][src]` reports every item uncached.
+    hashes.forEach(h => params.append('items[]', h));
 
     const { data } = await axios.post(`${PM_BASE}/cache/check`, params.toString(), {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
