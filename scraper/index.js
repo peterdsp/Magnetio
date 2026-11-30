@@ -2,10 +2,10 @@ import 'dotenv/config';
 import crypto from 'crypto';
 import { readFileSync } from 'node:fs';
 import express from 'express';
-import { scrapeAll, listProviders, classifyProviderIds } from './providers/index.js';
+import { scrapeAll, listProviders, classifyProviderIds, providerCacheKey } from './providers/index.js';
 import { snapshot as providerSnapshot } from './lib/providerHealth.js';
 import { getMetadata } from './lib/cinemeta.js';
-import { getLocalizedTitles, releaseTagsFor } from './lib/localizedTitles.js';
+import { getLocalizedTitles, releaseTagsFor, targetLanguages } from './lib/localizedTitles.js';
 import { cacheWrap } from './lib/cache.js';
 import { startCronJobs } from './lib/cron.js';
 import { runPrewarm, getPrewarmStatus } from './lib/prewarm.js';
@@ -131,12 +131,17 @@ app.get('/streams/:type/:id', async (req, res) => {
   const torznabSuffix = torznabUrl
     ? `:tz-${crypto.createHash('sha256').update(torznabUrl + (torznabApiKey || '')).digest('hex').slice(0, 12)}`
     : '';
-  // Requested languages change which searches run, so they belong in the key.
-  // The TMDB key itself must not: it is a secret, and only its presence (which
-  // decides whether localized titles are available) affects the result.
-  const languageSuffix = languages.length ? `:lang-${[...languages].sort().join('+')}` : '';
-  const aliasSuffix    = languages.length && tmdbApiKey ? ':loc' : '';
-  const cacheKey = `streams:${type}:${id}:${providerIds?.join(',') ?? 'all'}${torznabSuffix}${languageSuffix}${aliasSuffix}`;
+  // The key names what gets searched, not how the request spelled it, so
+  // equivalent requests share an entry, including the `all` one the prewarm
+  // job fills. A provider list covering every active provider (the addon's
+  // default config) scrapes the same as no list, and only non-English
+  // languages add searches. The TMDB key itself must not be keyed: it is a
+  // secret, and only its presence (which decides whether localized titles are
+  // available) affects the result.
+  const searchLanguages = targetLanguages(languages);
+  const languageSuffix  = searchLanguages.length ? `:lang-${[...searchLanguages].sort().join('+')}` : '';
+  const aliasSuffix     = searchLanguages.length && tmdbApiKey ? ':loc' : '';
+  const cacheKey = `streams:${type}:${id}:${providerCacheKey(providerIds)}${torznabSuffix}${languageSuffix}${aliasSuffix}`;
 
   try {
     const { value: streams, cached } = await cacheWrap(cacheKey, async () => {

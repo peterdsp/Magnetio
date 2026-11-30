@@ -71,7 +71,7 @@ const RELEASE_TAGS = {
  * localized lookup. English is the name Cinemeta already gave us, and "multi"
  * is not a language.
  */
-function targetLanguages(languages) {
+export function targetLanguages(languages) {
   return [...new Set(
     (languages ?? [])
       .map(l => String(l).trim().toLowerCase())

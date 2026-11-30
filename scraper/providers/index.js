@@ -469,3 +469,17 @@ export function classifyProviderIds(requestedIds) {
     unknown:  requestedIds.filter(id => !registered.has(id)),
   };
 }
+
+/**
+ * The provider part of a stream cache key, named by what would be scraped:
+ * disabled and unknown ids are dropped, order is ignored, and a list covering
+ * every active provider is `all`, the same as sending no list.
+ *
+ * @param {string[]|null} requestedIds
+ * @returns {string}
+ */
+export function providerCacheKey(requestedIds) {
+  if (!requestedIds) return 'all';
+  const active = [...new Set(classifyProviderIds(requestedIds).active)].sort();
+  return active.length === ACTIVE_PROVIDERS.length ? 'all' : active.join(',');
+}
