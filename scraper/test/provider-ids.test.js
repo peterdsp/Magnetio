@@ -7,7 +7,7 @@ process.env.SCRAPER_DISABLED_PROVIDERS = 'yts,glotorrents';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { classifyProviderIds, listProviders } = await import('../providers/index.js');
+const { classifyProviderIds, listProviders, providerCacheKey } = await import('../providers/index.js');
 
 // ─── classifyProviderIds ──────────────────────────────────────────────────────
 
@@ -63,4 +63,26 @@ test('listProviders hides what this host disabled', () => {
   assert.ok(!ids.includes('yts'), 'a disabled provider must not be advertised');
   assert.ok(!ids.includes('glotorrents'), 'a disabled provider must not be advertised');
   assert.ok(ids.includes('eztv'), 'an active provider must still be advertised');
+});
+
+// ─── providerCacheKey ─────────────────────────────────────────────────────────
+
+test('no provider list keys as all', () => {
+  assert.equal(providerCacheKey(null), 'all');
+});
+
+test('a list naming every active provider keys as all, like the prewarm job', () => {
+  const every = listProviders().map(p => p.id);
+  assert.equal(providerCacheKey(every), 'all');
+  assert.equal(providerCacheKey([...every].reverse()), 'all');
+});
+
+test('disabled and unknown ids do not change the key', () => {
+  const every = listProviders().map(p => p.id);
+  assert.equal(providerCacheKey([...every, 'yts', 'glotorrents', 'nope']), 'all');
+  assert.equal(providerCacheKey(['knaben', 'yts', 'nope']), 'knaben');
+});
+
+test('a partial list keys by its sorted active ids', () => {
+  assert.equal(providerCacheKey(['thepiratebay', 'knaben', 'knaben']), 'knaben,thepiratebay');
 });
