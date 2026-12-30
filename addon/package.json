@@ -28,7 +28,7 @@
     "stremio-addon-sdk": "^1.6.10",
     "swagger-stats": "^0.99.7",
     "torrent-stream": "^1.2.1",
-    "ua-parser-js": "^2.0.10",
+    "ua-parser-js": "^2.0.11",
     "winston": "^3.11.0"
   },
   "devDependencies": {
